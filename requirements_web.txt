@@ -1,0 +1,11 @@
+Flask
+PyMuPDF
+openpyxl
+opencv-python-headless
+numpy
+playwright
+pyzbar
+Werkzeug
+Jinja2
+requests
+gunicorn

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill Control Center</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">⚡</div><div><b>Electricity</b><span>Bill Control Center</span></div></div>
+    <nav id="mainNav">
+      <a class="nav active" data-section="dashboard" href="#dashboard">⌂ <span>Dashboard</span></a>
+      <a class="nav" data-section="master" href="#master">⚡ <span>Master Bill Fetch</span></a>
+      <a class="nav" data-section="sites" href="#sites">▣ <span>Sites</span></a>
+      <a class="nav" data-section="ready" href="#ready">▤ <span>Ready for PDF</span><em id="readyBadge">0</em></a>
+      <a class="nav" data-section="stats" href="#stats">◫ <span>Statistics</span></a>
+    </nav>
+    <div class="quick"><b>Quick workflow</b><ol><li>Review today's bills</li><li>Fetch required bill</li><li>Verify QR GST / ITAX</li><li>Review Ready for PDF</li><li>Merge / Excel export</li></ol></div>
+    <a class="logout" href="/logout">↪ Logout</a>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow">PRIVATE OPERATIONS DASHBOARD</div><h1>Bill Control Center</h1><p>Fetch, verify and prepare electricity bills for reporting.</p></div>
+      <div class="top-actions"><select id="companyFilter"><option value="ALL">All Companies</option>{% for c in companies %}<option value="{{c}}">{{c}}</option>{% endfor %}</select><button id="themeToggle" class="icon-btn" title="Toggle theme">◐</button></div>
+    </header>
+
+    <section id="dashboard" class="page-section active-section">
+      <div class="kpis"><div class="kpi"><span>Total Sites</span><strong id="mSites">0</strong><small>All added sites</small></div><div class="kpi"><span>Not Fetched</span><strong id="mNot">0</strong><small>Waiting for current bill</small></div><div class="kpi success"><span>Fetched</span><strong id="mFetched">0</strong><small>Successfully processed</small></div><div class="kpi accent"><span>Ready for PDF</span><strong id="mReady">0</strong><small>PDF-ready bills</small></div></div>
+      <section class="panel hero-panel"><div class="hero-title"><div><div class="section-kicker">CONTROL CENTER</div><h2>Today's Billing Overview</h2><p>Use the shortcuts below to move through the workflow without scrolling through one long page.</p></div></div><div class="shortcut-grid"><button class="shortcut" data-go="master"><span>⚡</span><b>Master Bill Fetch</b><small>Any PITC-supported company</small></button><button class="shortcut" data-go="sites"><span>▣</span><b>Manage Sites</b><small>Search, status and fetch</small></button><button class="shortcut" data-go="ready"><span>▤</span><b>Ready for PDF</b><small>Review fetched bills</small></button><button class="shortcut" data-go="stats"><span>◫</span><b>Monthly Comparison</b><small>Compare MEPCO bills</small></button></div></section>
+      <section class="panel reminders"><div class="panel-head"><div><div class="section-kicker">REMINDERS</div><h2>Today's & Upcoming Bills</h2><p id="reminderSubtitle">Automatic monthly issuance reminders</p></div></div><div id="todayBox" class="today-box">Loading reminders…</div><div id="upcomingGrid" class="upcoming-grid"></div></section>
+    </section>
+
+    <section id="master" class="page-section">
+      <section class="panel master-panel"><div class="panel-head"><div><div class="section-kicker">PITC MASTER</div><h2>Master Bill Fetch</h2><p>Enter only the reference number. No company selection and no issue date are required.</p></div><span class="badge">MASTER URL</span></div><div class="master-grid"><div class="url-field"><label>Master URL</label><div class="url-box">https://bill.pitc.com.pk/pitc/url_access/</div></div><div class="master-ref"><label for="masterRef">Reference Number</label><div class="fetch-row"><input id="masterRef" inputmode="numeric" autocomplete="off" placeholder="e.g. 27141120977500"><button id="masterFetch" class="primary">FETCH BILL</button></div></div></div><div id="masterMsg" class="message hidden"></div></section>
+      <section class="panel info-panel"><h3>Why use Master Fetch?</h3><p>The master PITC URL is used for bills where the direct company page does not expose a readable QR. The fetched PDF is saved with the bill's QR intact whenever PITC provides it.</p></section>
+    </section>
+
+    <section id="sites" class="page-section">
+      <section class="panel"><div class="panel-head"><div><div class="section-kicker">SITE MANAGEMENT</div><h2 id="sitesTitle">Sites & Bill Status</h2><p>MEPCO and IESCO sites can be managed from the same screen. Issue Day comes from your supplied master data.</p></div><div class="head-actions"><label class="file-btn">＋ Import CSV<input id="csvInput" type="file" accept=".csv"></label><button id="addSiteBtn" class="secondary">＋ Add Site</button></div></div>
+        <div class="toolbar"><div class="search-box"><span>⌕</span><input id="siteSearch" placeholder="Search site, reference or location…"></div><select id="statusFilter"><option value="ALL">All Statuses</option>{% for s in statuses %}<option value="{{s}}">{{s}}</option>{% endfor %}</select><button id="clearSearch" class="secondary">Clear</button></div>
+        <div id="siteMsg" class="message hidden"></div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Site</th><th>Company</th><th>Location</th><th>Reference</th><th>Issue Day</th><th>Bill Issue Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="sitesBody"></tbody></table></div>
+      </section>
+      <section id="addSite" class="panel add-panel hidden"><div class="panel-head"><div><div class="section-kicker">SITE SETUP</div><h2>Add New Site</h2><p>Add MEPCO or IESCO without changing the existing fetching workflow.</p></div><button id="closeAdd" class="icon-btn">×</button></div><form id="siteForm" class="form-grid"><label>Site Name<input name="site_name" required placeholder="e.g. Rajanpur Office"></label><label>Reference Number<input name="reference_number" required inputmode="numeric" placeholder="Reference number"></label><label>Company<select name="company">{% for c in companies %}<option>{{c}}</option>{% endfor %}</select></label><label>Location<input name="location" placeholder="City / Region"></label><label>Issue Day<input name="issue_date" required placeholder="e.g. 25 or 31/30"><small>Recurring day only. Month and year are not required.</small></label><div class="form-actions"><button type="button" id="cancelAdd" class="secondary">Cancel</button><button class="primary" type="submit">Save Site</button></div></form></section>
+    </section>
+
+    <section id="ready" class="page-section">
+      <section class="panel ready-panel"><div class="panel-head"><div><div class="section-kicker">PDF WORKFLOW</div><h2>Ready for PDF <span id="readyCountTitle" class="count-chip">0</span></h2><p>Only bills with status <b>Fetched</b> appear here. Each row can be opened or deleted.</p></div><div class="head-actions"><button id="mergeBtn" class="secondary">Merge All PDFs</button><button id="excelBtn" class="primary">Generate Excel</button></div></div>
+        <div class="ready-summary"><div><span>Fetched Bills</span><b id="sFetched">0</b></div><div><span>Payable Within Due Date</span><b id="sAmount">PKR 0</b></div><div><span>Total Units</span><b id="sUnits">0</b></div></div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Site</th><th>Company</th><th>Reference</th><th>Bill Issue Date</th><th>Month</th><th>Due Date</th><th>Units</th><th>GST</th><th>ITAX</th><th>Payable Within Due Date</th><th>PDF</th><th>Delete</th></tr></thead><tbody id="billsBody"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="stats" class="page-section">
+      <section class="panel"><div class="panel-head"><div><div class="section-kicker">ANALYTICS</div><h2>Monthly Bill Comparison</h2><p>Historical records are kept for every fetched bill so month-end comparisons can be exported without losing previous months.</p></div><div class="head-actions"><button id="refreshStats" class="secondary">Refresh</button><button id="comparisonExcelBtn" class="primary">Export Comparison Excel</button></div></div>
+        <div id="statsMsg" class="message hidden"></div><div class="stats-overview"><div class="stat-card"><span>Total Fetched Bills</span><b id="statFetched">0</b></div><div class="stat-card"><span>Payable Within Due Date</span><b id="statAmount">PKR 0</b></div><div class="stat-card"><span>Total Units</span><b id="statUnits">0</b></div><div class="stat-card"><span>Average Bill</span><b id="statAverage">PKR 0</b></div></div>
+        <div class="stats-layout"><div class="chart-card"><h3>Monthly Bill Count</h3><div id="monthlyDonuts" class="donut-grid"></div></div><div class="chart-card"><h3>Monthly Amount Comparison</h3><div id="monthlyBars" class="monthly-bars"></div></div></div>
+      </section>
+    </section>
+    <footer>Private Electricity Bill Manager • PKR • Internal company use</footer>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
